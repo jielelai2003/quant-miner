@@ -1,0 +1,22 @@
+config/*.local.env
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+.vscode/
+.chrome-tushare-debug/
+build/
+dist/
+*.egg-info/
+
+# The local data lake contains licensed/private data and generated research output.
+data/lake/
+data/sample_lake/
+
+# Locally exported vendor documentation; regenerate from Tushare when needed.
+docs/tushare-md/

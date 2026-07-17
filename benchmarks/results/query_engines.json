@@ -1,0 +1,62 @@
+{
+  "generated_at_utc": "2026-07-17T09:14:17.462087+00:00",
+  "dataset": {
+    "root": "data\\lake",
+    "start": "2024-01-01",
+    "end": "2024-12-31",
+    "rows": 1293893,
+    "columns": [
+      "date",
+      "asset",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "amount"
+    ],
+    "parquet_files": 12,
+    "parquet_bytes": 84478095,
+    "parquet_gib": 0.0787
+  },
+  "methodology": {
+    "warmups": 1,
+    "repeats": 5,
+    "statistic": "median; nearest-rank p95",
+    "correctness": "pandas.testing.assert_frame_equal"
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "python": "3.13.14",
+    "pandas": "2.3.3",
+    "duckdb": "1.5.2"
+  },
+  "results": {
+    "pandas": {
+      "samples_seconds": [
+        0.355893,
+        0.369228,
+        0.366058,
+        0.346188,
+        0.330826
+      ],
+      "median_seconds": 0.355893,
+      "p95_seconds": 0.369228,
+      "records_per_second": 3635623.63
+    },
+    "duckdb": {
+      "samples_seconds": [
+        0.354922,
+        0.450758,
+        0.362629,
+        0.37678,
+        0.379728
+      ],
+      "median_seconds": 0.37678,
+      "p95_seconds": 0.450758,
+      "records_per_second": 3434084.54
+    },
+    "duckdb_speedup": 0.945
+  }
+}

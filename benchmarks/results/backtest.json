@@ -1,0 +1,71 @@
+{
+  "generated_at_utc": "2026-07-17T10:56:48.214337+00:00",
+  "workload": {
+    "root": "data\\sample_lake",
+    "dataset_start": "2024-01-02",
+    "dataset_end": "2024-07-01",
+    "bar_rows": 2600,
+    "assets": 20,
+    "trading_days": 130,
+    "backtest_start": "2024-02-01",
+    "backtest_end": "2024-06-21",
+    "factor": "momentum_5d",
+    "quantile": 0.2,
+    "cost_bps": 5.0
+  },
+  "methodology": {
+    "warmups": 1,
+    "repeats": 10,
+    "statistic": "median; nearest-rank p95",
+    "scope": "DuckDB reads + factor construction + portfolio simulation + report serialization",
+    "correctness": "all measured result JSON fingerprints must be identical"
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "python": "3.13.14",
+    "pandas": "2.3.3",
+    "duckdb": "1.5.2"
+  },
+  "result_summary": {
+    "factor": "momentum_5d",
+    "start": "2024-02-01T00:00:00.000",
+    "end": "2024-06-21T00:00:00.000",
+    "days": 102,
+    "total_return": 0.1197137905,
+    "gross_total_return": 0.1504630261,
+    "annual_return": 0.3222794344,
+    "gross_annual_return": 0.4138107901,
+    "annual_vol": 0.0165814468,
+    "sharpe": 19.4361467845,
+    "calmar": 103.1417996779,
+    "max_drawdown": -0.0031246249,
+    "mean_daily_return": 0.0011097143,
+    "daily_return_t": 10.7297384264,
+    "win_rate": 0.8529411765,
+    "avg_turnover": 0.5318627451,
+    "annualized_turnover": 134.0294117647,
+    "total_cost": 0.027125,
+    "avg_daily_cost": 0.0002659314,
+    "cost_drag_annual": 0.0670147059,
+    "avg_long_count": 4.0,
+    "avg_short_count": 4.0
+  },
+  "performance": {
+    "samples_seconds": [
+      0.321892,
+      0.325638,
+      0.32621,
+      0.326538,
+      0.307889,
+      0.298573,
+      0.315138,
+      0.319287,
+      0.307404,
+      0.313646
+    ],
+    "median_seconds": 0.317213,
+    "p95_seconds": 0.326538,
+    "input_rows_per_second": 8196.4
+  }
+}

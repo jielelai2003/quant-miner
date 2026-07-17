@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[api,dev,ingest]"
+      - name: Lint
+        run: >-
+          python -m ruff check
+          qm
+          tests
+          tools/benchmark_query_engines.py
+          tools/benchmark_backtest.py
+          tools/benchmark_execution.py
+          tools/data_lake_inventory.py
+          tools/generate_sample_data.py
+          tools/ingest_tushare_required.py
+          tools/smoke_api.py
+      - name: Test
+        run: python -m pytest --cov=qm --cov-report=term-missing --cov-fail-under=90
+      - name: Generate public sample data
+        run: python tools/generate_sample_data.py --root data/sample_lake
+      - name: API backtest smoke test
+        run: python tools/smoke_api.py --root data/sample_lake
+      - name: Configure C++ execution kernel
+        run: >-
+          cmake -S cpp -B build/cpp
+          -DCMAKE_BUILD_TYPE=Release
+          -DPython_EXECUTABLE="$(which python)"
+          -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
+      - name: Build C++ execution kernel
+        run: cmake --build build/cpp --config Release
+      - name: Native C++ tests
+        run: ctest --test-dir build/cpp --output-on-failure
+      - name: Python/C++ golden parity
+        env:
+          PYTHONPATH: build/cpp
+        run: python -m pytest tests/test_execution.py

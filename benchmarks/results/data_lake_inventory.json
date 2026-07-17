@@ -1,0 +1,43 @@
+{
+  "generated_at_utc": "2026-07-17T10:56:45.798999+00:00",
+  "root": "data\\lake",
+  "total": {
+    "files": 25586,
+    "bytes": 7063463887,
+    "decimal_gb": 7.0635,
+    "gib": 6.5784
+  },
+  "layers": {
+    "raw": {
+      "files": 19236,
+      "bytes": 3157778320,
+      "decimal_gb": 3.1578,
+      "gib": 2.9409
+    },
+    "bronze": {
+      "files": 955,
+      "bytes": 1806743698,
+      "decimal_gb": 1.8067,
+      "gib": 1.6827
+    },
+    "silver": {
+      "files": 319,
+      "bytes": 1087103281,
+      "decimal_gb": 1.0871,
+      "gib": 1.0124
+    },
+    "gold": {
+      "files": 5071,
+      "bytes": 1010918352,
+      "decimal_gb": 1.0109,
+      "gib": 0.9415
+    },
+    "metadata": {
+      "files": 5,
+      "bytes": 920236,
+      "decimal_gb": 0.0009,
+      "gib": 0.0009
+    }
+  },
+  "scope": "all regular files below raw/bronze/silver/gold/metadata; row counts are benchmark-specific"
+}

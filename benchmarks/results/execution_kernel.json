@@ -1,0 +1,54 @@
+{
+  "generated_at_utc": "2026-07-17T10:22:42.967243+00:00",
+  "workload": {
+    "events": 1000000,
+    "assets": 1000,
+    "seed": 42,
+    "input_bytes": 37000000,
+    "market_order_rate": 0.3,
+    "fee_bps": 2.5
+  },
+  "methodology": {
+    "warmup_events": 10000,
+    "warmups": 1,
+    "repeats": 5,
+    "statistic": "median; nearest-rank p95",
+    "correctness": "exact status/keys; numeric outputs all-close at atol=1e-9"
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "python": "3.13.14",
+    "numpy": "2.4.4",
+    "compiler": "g++ (Rev5, Built by MSYS2 project) 16.1.0",
+    "build_type": "Release",
+    "cpp_standard": "C++20"
+  },
+  "results": {
+    "python": {
+      "samples_seconds": [
+        1.063752,
+        1.015058,
+        1.090921,
+        1.154851,
+        1.342346
+      ],
+      "median_seconds": 1.090921,
+      "p95_seconds": 1.342346,
+      "events_per_second": 916656.58
+    },
+    "cpp": {
+      "samples_seconds": [
+        0.031495,
+        0.0341,
+        0.034075,
+        0.039784,
+        0.037425
+      ],
+      "median_seconds": 0.0341,
+      "p95_seconds": 0.039784,
+      "events_per_second": 29325513.21
+    },
+    "cpp_speedup": 31.992
+  }
+}

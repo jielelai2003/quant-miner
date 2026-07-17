@@ -1,0 +1,50 @@
+root: data/lake
+
+defaults:
+  market: cn
+  asset_class: equity
+  frequency: 1d
+  adjusted: forward
+
+partitioning:
+  daily_bar:
+    keys:
+      - year
+      - month
+  factor:
+    keys:
+      - year
+      - month
+  label:
+    keys:
+      - year
+      - month
+  universe:
+    keys:
+      - year
+
+paths:
+  raw: raw/vendor={vendor}/dataset={dataset}/market={market}/year={year}
+  bronze_daily_bar: bronze/asset_class={asset_class}/market={market}/dataset=daily_bar/year={year}/month={month}
+  silver_daily_bar: silver/asset_class={asset_class}/market={market}/dataset=daily_bar_adjusted/adj={adj}/year={year}/month={month}
+  factor: gold/factors/asset_class={asset_class}/market={market}/freq={freq}/factor={factor}/year={year}/month={month}
+  label: gold/labels/asset_class={asset_class}/market={market}/freq={freq}/label={label}/year={year}/month={month}
+  universe: gold/universe/market={market}/universe={universe}/year={year}
+  metadata: metadata
+
+primary_keys:
+  daily_bar:
+    - date
+    - asset
+  factor:
+    - date
+    - asset
+    - factor
+  label:
+    - date
+    - asset
+    - label
+  universe:
+    - date
+    - asset
+    - universe
