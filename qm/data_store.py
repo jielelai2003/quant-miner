@@ -15,6 +15,12 @@ def _to_date(value: str | pd.Timestamp) -> pd.Timestamp:
     return pd.Timestamp(value).normalize()
 
 
+def _datetime_ns(values: object, **kwargs: object) -> pd.Series:
+    """Normalize public date columns across Pandas/Arrow versions."""
+
+    return pd.to_datetime(values, **kwargs).astype("datetime64[ns]")
+
+
 def _month_starts(start: pd.Timestamp, end: pd.Timestamp) -> list[pd.Timestamp]:
     months = pd.date_range(start=start.replace(day=1), end=end.replace(day=1), freq="MS")
     return [pd.Timestamp(month) for month in months]
@@ -38,7 +44,7 @@ class DataStore:
     def trading_calendar(self, start: str | None = None, end: str | None = None) -> pd.DataFrame:
         path = self.layout.metadata_file("trading_calendar")
         frame = pd.read_parquet(path)
-        frame["date"] = pd.to_datetime(frame["date"])
+        frame["date"] = _datetime_ns(frame["date"])
         if start is not None:
             frame = frame[frame["date"] >= _to_date(start)]
         if end is not None:
@@ -49,7 +55,7 @@ class DataStore:
         frame = pd.read_parquet(self.layout.metadata_file("symbols"))
         for column in ["list_date", "delist_date"]:
             if column in frame:
-                frame[column] = pd.to_datetime(frame[column])
+                frame[column] = _datetime_ns(frame[column])
         return frame.sort_values("asset").reset_index(drop=True)
 
     def stock_basic(self) -> pd.DataFrame:
@@ -62,7 +68,7 @@ class DataStore:
         frame = pd.read_parquet(files[-1]).rename(columns={"ts_code": "asset"})
         for column in ["list_date", "delist_date"]:
             if column in frame:
-                frame[column] = pd.to_datetime(frame[column], format="%Y%m%d", errors="coerce")
+                frame[column] = _datetime_ns(frame[column], format="%Y%m%d", errors="coerce")
         return frame.sort_values("asset").reset_index(drop=True)
 
     def previous_trading_day(self, date: str, n: int) -> pd.Timestamp:
@@ -97,7 +103,7 @@ class DataStore:
             if not path.exists():
                 continue
             frame = pd.read_parquet(path, columns=columns)
-            frame["date"] = pd.to_datetime(frame["date"])
+            frame["date"] = _datetime_ns(frame["date"])
             frame = frame[(frame["date"] >= start_date) & (frame["date"] <= end_date)]
             frames.append(frame)
 
@@ -134,7 +140,7 @@ class DataStore:
                 continue
             frame = pd.read_parquet(path, columns=parquet_columns)
             frame = frame.rename(columns={"ts_code": "asset", "trade_date": "date"})
-            frame["date"] = pd.to_datetime(frame["date"], format="%Y%m%d")
+            frame["date"] = _datetime_ns(frame["date"], format="%Y%m%d")
             frame = frame[(frame["date"] >= start_date) & (frame["date"] <= end_date)]
             frames.append(frame)
 
