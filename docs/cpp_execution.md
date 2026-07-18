@@ -30,41 +30,51 @@ The Python implementation in `qm/execution.py` is the readable reference. The
 C++20 implementation in `cpp/` must match it through golden tests before any
 performance result is accepted.
 
-## Build
+## Install from source
 
 Install development dependencies:
 
 ```powershell
-python -m pip install -e ".[api,dev]"
+python -m pip install -e ".[api,dev,research]"
 ```
 
-Configure and build on Windows with the available MSYS2 compiler:
+The project uses `scikit-build-core`: a normal source install invokes CMake,
+builds the pybind11 extension, and installs it as `qm._execution_cpp`. Verify
+the installed boundary with:
+
+```powershell
+qm cpp-status
+```
+
+On Windows, select an installed compiler when the default toolchain is not
+discoverable:
+
+```powershell
+$env:CMAKE_GENERATOR = "Ninja"
+$env:CMAKE_ARGS = "-DCMAKE_CXX_COMPILER=g++.exe"
+python -m pip install -e ".[api,dev,research]"
+$env:QM_CPP_DLL_DIR = "C:\msys64\ucrt64\bin"
+qm cpp-status
+```
+
+`QM_CPP_DLL_DIR` is only needed when the selected MinGW toolchain leaves a
+runtime DLL dependency outside Python's default search path. MSVC and Linux
+builds do not normally require it.
+
+For native CTest development, the `cpp/` directory remains independently
+configurable:
 
 ```powershell
 $pybind11Dir = python -m pybind11 --cmakedir
-cmake -S cpp -B build\cpp -G Ninja `
-  -DCMAKE_CXX_COMPILER=g++.exe `
-  -DPython_EXECUTABLE="$((Get-Command python).Source)" `
-  -Dpybind11_DIR="$pybind11Dir"
+cmake -S cpp -B build\cpp -Dpybind11_DIR="$pybind11Dir"
 cmake --build build\cpp --config Release
 ctest --test-dir build\cpp --output-on-failure
 ```
 
-Add the generated extension directory to `PYTHONPATH`, then run:
-
-```powershell
-$env:PYTHONPATH = "$PWD\build\cpp;$env:PYTHONPATH"
-$env:QM_CPP_DLL_DIR = "C:\msys64\ucrt64\bin"
-python -m pytest tests\test_execution.py
-```
-
-`QM_CPP_DLL_DIR` is needed for this local MSYS2 build because modern Windows
-Python uses a restricted DLL search path. MSVC builds and Linux builds do not
-normally need it.
-
-Linux CI uses the system compiler and performs the same native and parity
-tests. The ordinary Python package remains installable without a C++ compiler;
-`qm.execution.cpp_available()` reports whether acceleration is present.
+CI independently verifies source packaging on Python 3.11 and 3.13, native
+CTest, Python/C++ golden parity, and the compiled extension inside the
+production Docker image. `qm.execution.cpp_available()` reports whether the
+installed acceleration boundary is present.
 
 ## Benchmark acceptance
 

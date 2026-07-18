@@ -21,7 +21,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     client = TestClient(create_app(args.root))
-    submission = client.post(
+    response = client.post(
         "/v1/backtests",
         json={
             "start": args.start,
@@ -31,17 +31,15 @@ def main() -> None:
             "cost_bps": 5.0,
         },
     )
-    submission.raise_for_status()
-    job = client.get(submission.json()["status_url"])
-    job.raise_for_status()
-    payload = job.json()
+    response.raise_for_status()
+    payload = response.json()
     if payload["status"] != "completed":
         raise RuntimeError(f"Backtest smoke test failed: {payload}")
     print(
         json.dumps(
             {
-                "submit_status": submission.status_code,
-                "job_status": payload["status"],
+                "http_status": response.status_code,
+                "backtest_status": payload["status"],
                 "days": payload["result"]["summary"]["days"],
                 "total_cost": payload["result"]["summary"]["total_cost"],
             },
@@ -52,4 +50,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

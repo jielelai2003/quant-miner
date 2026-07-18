@@ -5,13 +5,13 @@
 Install the API and development dependencies:
 
 ```powershell
-python -m pip install -e ".[api,dev]"
+python -m pip install -e ".[api,dev,research]"
 ```
 
 Generate the deterministic public lake:
 
 ```powershell
-python tools\generate_sample_data.py --root data\sample_lake
+qm sample --root data\sample_lake
 ```
 
 Docker Compose uses this public sample path by default:
@@ -45,7 +45,7 @@ Every response includes `X-Request-ID`.
 - A caller-provided ID matching `[A-Za-z0-9._-]{1,128}` is preserved.
 - Missing or invalid IDs are replaced by a random 32-character hexadecimal ID.
 - The same ID is written to the structured HTTP log.
-- Backtest terminal logs include `request_id`, `run_id`, terminal `status`,
+- Backtest completion logs include `request_id`, `run_id`, terminal `status`,
   `duration_ms`, and `error`.
 
 Example terminal event:
@@ -73,7 +73,7 @@ Returns Prometheus text exposition for:
 - request count by method, route, and status;
 - request latency;
 - market-data rows returned;
-- completed and failed backtest jobs;
+- completed and failed backtest requests;
 - backtest duration.
 
 ## Market data
@@ -116,21 +116,31 @@ Example request:
 }
 ```
 
-The service responds with HTTP 202 and a run identifier:
+The service runs this bounded portfolio backtest synchronously and responds
+with HTTP 200:
 
 ```json
 {
   "run_id": "<opaque id>",
-  "status": "queued",
-  "status_url": "/v1/backtests/<opaque id>"
+  "status": "completed",
+  "parameters": {
+    "start": "2024-02-01",
+    "end": "2024-06-21",
+    "factor": "momentum_5d",
+    "quantile": 0.2,
+    "cost_bps": 5.0
+  },
+  "duration_seconds": 0.31,
+  "result": {
+    "summary": {}
+  }
 }
 ```
 
-### `GET /v1/backtests/{run_id}`
-
-Returns job timestamps, parameters, terminal status, error details, and—when
-completed—summary, daily returns, annual/monthly returns, and drawdown.
-Unknown identifiers return HTTP 404.
+The result contains the summary, daily returns, annual/monthly returns, and
+drawdown. A request with no usable observations returns HTTP 400. The API does
+not pretend to provide a durable queue: callers receive the result from the
+same request that performs the work.
 
 ## Public sample data
 
@@ -161,13 +171,10 @@ python tools\smoke_api.py --root data\sample_lake
 
 ## Current execution model
 
-Backtest jobs run as FastAPI background tasks and are stored in a thread-safe
-in-memory registry. This is deliberate for the single-container portfolio
-version, but it has clear production limits:
+Backtests run synchronously because the deterministic public workload has a
+recorded median of about 0.317 seconds. This removes the misleading semantics
+of an in-memory queue and works consistently across multiple API workers.
 
-- jobs are lost on process restart;
-- multiple API replicas do not share state;
-- there is no queue-level concurrency or retry policy.
-
-A production deployment would replace the registry with PostgreSQL and a
-durable worker queue while keeping the API contract stable.
+If workloads become long-running, the next design is a separate versioned
+asynchronous endpoint backed by PostgreSQL and a durable worker. That expansion
+is intentionally outside the current single-container scope.

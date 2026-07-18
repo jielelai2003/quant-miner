@@ -1,5 +1,9 @@
 # Daily Cross-Sectional Research Framework
 
+> The scripts referenced below are preserved research experiments. Their
+> historical `tools/...` paths now live under `experiments/legacy_tools/...`.
+> They are not part of the maintained `qm` CLI or CI surface.
+
 本文档描述当前阶段的研究闭环。目标是基于已经入湖的 A 股日频数据，做日度截面因子挖掘、评价和后续回测。
 
 ## 1. 当前边界

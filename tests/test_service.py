@@ -82,11 +82,11 @@ def test_metrics_exposes_request_and_row_counters(tmp_path: Path) -> None:
     assert "qm_market_data_rows_returned_total 1.0" in response.text
 
 
-def test_backtest_submission_and_result_flow(tmp_path: Path) -> None:
+def test_backtest_runs_synchronously(tmp_path: Path) -> None:
     generate_sample_lake(tmp_path, periods=70, assets=12)
     client = TestClient(create_app(tmp_path))
 
-    submission = client.post(
+    response = client.post(
         "/v1/backtests",
         json={
             "start": "2024-01-16",
@@ -97,13 +97,12 @@ def test_backtest_submission_and_result_flow(tmp_path: Path) -> None:
         },
     )
 
-    assert submission.status_code == 202
-    response = client.get(submission.json()["status_url"])
     assert response.status_code == 200
-    job = response.json()
-    assert job["status"] == "completed"
-    assert job["result"]["summary"]["days"] > 30
-    assert job["result"]["summary"]["total_cost"] > 0
+    payload = response.json()
+    assert payload["status"] == "completed"
+    assert payload["duration_seconds"] > 0
+    assert payload["result"]["summary"]["days"] > 30
+    assert payload["result"]["summary"]["total_cost"] > 0
 
 
 def test_backtest_request_validates_dates_and_parameters(tmp_path: Path) -> None:
@@ -122,12 +121,23 @@ def test_backtest_request_validates_dates_and_parameters(tmp_path: Path) -> None
     assert response.status_code == 422
 
 
-def test_unknown_backtest_returns_404(tmp_path: Path) -> None:
+def test_backtest_without_observations_returns_400(tmp_path: Path) -> None:
+    generate_sample_lake(tmp_path, periods=40, assets=10)
     client = TestClient(create_app(tmp_path))
 
-    response = client.get("/v1/backtests/not-a-real-run")
+    response = client.post(
+        "/v1/backtests",
+        json={
+            "start": "2025-01-01",
+            "end": "2025-02-01",
+            "factor": "momentum_5d",
+            "quantile": 0.2,
+            "cost_bps": 5.0,
+        },
+    )
 
-    assert response.status_code == 404
+    assert response.status_code == 400
+    assert response.json()["detail"] == "No factor observations are available for the requested range"
 
 
 def test_request_id_is_validated_and_returned(tmp_path: Path) -> None:

@@ -17,6 +17,8 @@ boundaries rather than disposable prototypes.
 ### Stage 1: engineering and correctness baseline
 
 - [x] Package metadata and dependency groups.
+- [x] Unified `qm` CLI for sample generation, queries, quality reports,
+  backtests, service startup, and C++ availability.
 - [x] Deterministic daily-bar quality contract.
 - [x] pytest unit and boundary tests.
 - [x] DuckDB-backed `DataStore` implementation with parity tests.
@@ -25,7 +27,7 @@ boundaries rather than disposable prototypes.
 ### Stage 2: service boundary
 
 - [x] FastAPI health and bars endpoints.
-- [x] Backtest submission and result endpoints.
+- [x] Synchronous bounded backtest endpoint with no process-local pseudo queue.
 - [x] Structured HTTP logs with request attributes.
 - [x] Prometheus-compatible request, row-count, and backtest metrics.
 - [x] Dockerfile and local compose configuration.
@@ -41,32 +43,37 @@ boundaries rather than disposable prototypes.
 - [x] Native tests and golden tests proving identical fills, cash, positions,
   status, and fees.
 - [x] Benchmarks over deterministic synthetic event streams.
+- [x] `scikit-build-core` source packaging installs the extension as
+  `qm._execution_cpp`.
+- [x] Multi-stage production image compiles and verifies the C++ extension.
 
 ### Stage 4: release evidence
 
-- [x] GitHub Actions for Python lint, tests, and coverage.
-- [x] C++ configure/build, native CTest, and Python parity in GitHub Actions.
+- [x] Independent GitHub Actions jobs for all-source lint, Python 3.11/3.13,
+  native CTest, and Docker runtime smoke tests.
 - [x] Versioned query, backtest, execution, and lake-inventory benchmark JSON
   with README summaries.
 - [x] Public deterministic generator; private Tushare data is
   never required to run the test suite.
-- [x] Local Git repository initialized on `main`; private lake data, local
+- [x] Public `jielelai2003/quant-miner` repository on `main`; private lake data, local
   token files, Chrome session data, generated samples, and vendor-doc exports
   are ignored.
-- [x] Pure-Python wheel build verified (`quant_miner-0.1.0`, 48,103 bytes).
+- [x] Platform wheel with packaged C++ extension verified on Windows
+  (`quant_miner-0.1.0-cp313-cp313-win_amd64.whl`, 198,322 bytes) and Linux
+  inside Docker (`cp313-cp313-linux_x86_64`, 124,975 bytes).
 
 ## Current verified evidence
 
-As of 2026-07-17:
+As of 2026-07-18:
 
-- 63 pytest tests pass with the compiled extension loaded, including golden
+- 65 pytest tests pass with the compiled extension loaded, including golden
   parity; native CTest passes 1/1.
-- Overall statement coverage is 93%, and CI enforces a 90% minimum.
+- Overall statement coverage is 91.98%, and CI enforces a 90% minimum.
   Preprocess is at 100%; neutralize, universe, and custom factors are at 98%;
   evaluate is at 96%; exposure and liquidity are at 92% and 90%.
-- Ruff passes over `qm`, `tests`, and the query benchmark.
+- Ruff passes over the complete maintained surface: `qm`, `tests`, and `tools`.
 - The service tests cover health, stable limited queries, invalid fields,
-  Prometheus output, backtest submission/results, validation, and missing jobs.
+  Prometheus output, synchronous backtest results, validation, and failures.
 - The default public sample contains 20 assets, 130 trading days, and 2,600
   rows. The API smoke test completes a 102-day momentum backtest with explicit
   turnover costs.
@@ -86,8 +93,10 @@ As of 2026-07-17:
   median and 0.326538-second p95 over ten runs. Timing includes DuckDB reads,
   factor construction, portfolio simulation, costs, and report serialization;
   all result fingerprints are identical.
-- Release verification passes 63 pytest tests, a 90% coverage gate (92.74%
-  measured), Ruff, CTest, wheel build, Compose config parsing, and API smoke.
+- Release verification passes 65 pytest tests, a 90% coverage gate (91.98%
+  measured), Ruff, CTest, binary wheel build, Compose config parsing, and API
+  smoke. The read-only Docker runtime uses UID 10001, loads the packaged C++
+  extension, returns five bars, and completes the 102-day sample backtest.
   A global `pip check` still reports an unrelated shared-environment conflict:
   installed Torch 2.12.0 requires setuptools below 82 while the Conda
   environment has 82.0.1; Quant Miner's declared runtime dependencies and wheel

@@ -5,7 +5,7 @@ on:
   pull_request:
 
 jobs:
-  python:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,37 +13,84 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - name: Install
-        run: python -m pip install -e ".[api,dev,ingest]"
-      - name: Lint
-        run: >-
-          python -m ruff check
-          qm
-          tests
-          tools/benchmark_query_engines.py
-          tools/benchmark_backtest.py
-          tools/benchmark_execution.py
-          tools/data_lake_inventory.py
-          tools/generate_sample_data.py
-          tools/ingest_tushare_required.py
-          tools/smoke_api.py
+      - run: python -m pip install "ruff>=0.11"
+      - run: python -m ruff check qm tests tools
+
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install package and all test extras
+        run: python -m pip install -e ".[api,dev,ingest,research]"
+      - name: Verify packaged C++ extension
+        run: qm cpp-status
       - name: Test
         run: python -m pytest --cov=qm --cov-report=term-missing --cov-fail-under=90
       - name: Generate public sample data
-        run: python tools/generate_sample_data.py --root data/sample_lake
+        run: qm sample --root data/sample_lake
       - name: API backtest smoke test
         run: python tools/smoke_api.py --root data/sample_lake
-      - name: Configure C++ execution kernel
+
+  cpp-native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: python -m pip install "pybind11>=3.0"
+      - name: Configure
         run: >-
           cmake -S cpp -B build/cpp
           -DCMAKE_BUILD_TYPE=Release
           -DPython_EXECUTABLE="$(which python)"
           -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
-      - name: Build C++ execution kernel
+      - name: Build
         run: cmake --build build/cpp --config Release
-      - name: Native C++ tests
+      - name: Native tests
         run: ctest --test-dir build/cpp --output-on-failure
-      - name: Python/C++ golden parity
-        env:
-          PYTHONPATH: build/cpp
-        run: python -m pytest tests/test_execution.py
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build --tag quant-miner:ci .
+      - name: Verify packaged C++ extension
+        run: docker run --rm quant-miner:ci qm cpp-status
+      - name: Generate sample volume
+        run: |
+          docker volume create quant-miner-sample
+          docker run --rm --user 0 --volume quant-miner-sample:/data/lake quant-miner:ci \
+            qm sample --root /data/lake
+      - name: Container API smoke test
+        run: |
+          docker run --detach --name quant-miner-ci --publish 18000:8000 \
+            --read-only --tmpfs /tmp --security-opt no-new-privileges:true \
+            --volume quant-miner-sample:/data/lake:ro quant-miner:ci
+          for attempt in {1..20}; do
+            if curl --fail --silent http://localhost:18000/health; then
+              break
+            fi
+            if [ "$attempt" -eq 20 ]; then
+              docker logs quant-miner-ci
+              exit 1
+            fi
+            sleep 2
+          done
+          curl --fail --silent \
+            "http://localhost:18000/v1/bars?start=2024-01-02&end=2024-01-31&fields=close&limit=5"
+      - name: Cleanup
+        if: always()
+        run: |
+          docker rm --force quant-miner-ci 2>/dev/null || true
+          docker volume rm quant-miner-sample 2>/dev/null || true

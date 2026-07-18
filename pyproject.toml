@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=75", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["scikit-build-core>=0.10", "pybind11>=3.0"]
+build-backend = "scikit_build_core.build"
 
 [project]
 name = "quant-miner"
@@ -10,9 +10,9 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
   "duckdb>=1.0",
+  "numpy>=1.26",
   "pandas>=2.2",
   "pyarrow>=15",
-  "scipy>=1.13",
 ]
 
 [project.optional-dependencies]
@@ -24,16 +24,22 @@ api = [
 ingest = [
   "tushare>=1.4",
 ]
+research = [
+  "scipy>=1.13",
+]
 dev = [
   "httpx>=0.28",
-  "pybind11>=3.0",
   "pytest>=8.3",
   "pytest-cov>=6.0",
   "ruff>=0.11",
 ]
 
-[tool.setuptools.packages.find]
-include = ["qm*"]
+[project.scripts]
+qm = "qm.cli:main"
+
+[tool.scikit-build]
+cmake.source-dir = "cpp"
+wheel.packages = ["qm"]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers"

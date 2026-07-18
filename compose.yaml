@@ -1,12 +1,18 @@
 services:
   api:
     build: .
+    init: true
+    read_only: true
     ports:
       - "8000:8000"
     environment:
       QM_DATA_ROOT: /data/lake
     volumes:
       - ${QM_DATA_ROOT_HOST:-./data/sample_lake}:/data/lake:ro
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       test:
         [

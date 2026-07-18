@@ -327,8 +327,8 @@ drop duplicated(date, asset), keep last
 公开样例数据可复现验证同一报告：
 
 ```powershell
-python tools\generate_sample_data.py --root data\sample_lake
-python tools\data_quality_report.py `
+qm sample --root data\sample_lake
+qm quality `
   --root data\sample_lake `
   --start 2024-01-02 `
   --end 2024-07-01 `

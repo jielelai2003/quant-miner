@@ -11,12 +11,12 @@ import uuid
 from datetime import date
 from pathlib import Path
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response, status
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Histogram, generate_latest
 from pydantic import BaseModel, Field, model_validator
 
-from qm.backtest_service import BacktestJobStore, PriceFactor, run_price_factor_backtest
+from qm.backtest_service import PriceFactor, run_price_factor_backtest
 from qm.duckdb_store import DAILY_BAR_COLUMNS, DuckDBDataStore
 
 LOGGER = logging.getLogger("quant_miner.api")
@@ -52,7 +52,6 @@ def _request_id(value: str | None) -> str:
 def create_app(data_root: str | Path | None = None) -> FastAPI:
     root = Path(data_root or os.getenv("QM_DATA_ROOT", "data/lake"))
     store = DuckDBDataStore(root)
-    jobs = BacktestJobStore()
     registry = CollectorRegistry()
     request_count = Counter(
         "qm_http_requests_total",
@@ -73,7 +72,7 @@ def create_app(data_root: str | Path | None = None) -> FastAPI:
     )
     backtest_count = Counter(
         "qm_backtests_total",
-        "Backtest jobs by terminal status.",
+        "Backtest requests by terminal status.",
         ("status",),
         registry=registry,
     )
@@ -160,58 +159,48 @@ def create_app(data_root: str | Path | None = None) -> FastAPI:
             "data": records,
         }
 
-    def execute_backtest(run_id: str, parameters: BacktestRequest, request_id: str) -> None:
+    @application.post("/v1/backtests", tags=["backtests"])
+    def run_backtest(parameters: BacktestRequest, request: Request) -> dict[str, object]:
         started = time.perf_counter()
-        jobs.execute(
-            run_id,
-            lambda: run_price_factor_backtest(
+        run_id = uuid.uuid4().hex
+        terminal_status = "failed"
+        error: str | None = None
+        try:
+            result = run_price_factor_backtest(
                 store,
                 start=parameters.start.isoformat(),
                 end=parameters.end.isoformat(),
                 factor=parameters.factor,
                 quantile=parameters.quantile,
                 cost_bps=parameters.cost_bps,
-            ),
-        )
-        job = jobs.get(run_id)
-        terminal_status = str(job["status"]) if job is not None else "failed"
-        backtest_count.labels(terminal_status).inc()
-        elapsed = time.perf_counter() - started
-        backtest_duration.observe(elapsed)
-        LOGGER.info(
-            json.dumps(
-                {
-                    "event": "backtest_finished",
-                    "request_id": request_id,
-                    "run_id": run_id,
-                    "status": terminal_status,
-                    "duration_ms": round(elapsed * 1000, 3),
-                    "error": job.get("error") if job is not None else "job_not_found",
-                }
             )
-        )
-
-    @application.post("/v1/backtests", status_code=status.HTTP_202_ACCEPTED, tags=["backtests"])
-    def submit_backtest(
-        parameters: BacktestRequest,
-        background_tasks: BackgroundTasks,
-        request: Request,
-    ) -> dict[str, str]:
-        serialized = parameters.model_dump(mode="json")
-        run_id = jobs.create(serialized)
-        background_tasks.add_task(execute_backtest, run_id, parameters, request.state.request_id)
-        return {
-            "run_id": run_id,
-            "status": "queued",
-            "status_url": f"/v1/backtests/{run_id}",
-        }
-
-    @application.get("/v1/backtests/{run_id}", tags=["backtests"])
-    def backtest_result(run_id: str) -> dict[str, object]:
-        job = jobs.get(run_id)
-        if job is None:
-            raise HTTPException(status_code=404, detail="Backtest run not found")
-        return job
+            terminal_status = "completed"
+            return {
+                "run_id": run_id,
+                "status": terminal_status,
+                "parameters": parameters.model_dump(mode="json"),
+                "duration_seconds": round(time.perf_counter() - started, 6),
+                "result": result,
+            }
+        except ValueError as exc:
+            error = f"{type(exc).__name__}: {exc}"
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        finally:
+            elapsed = time.perf_counter() - started
+            backtest_count.labels(terminal_status).inc()
+            backtest_duration.observe(elapsed)
+            LOGGER.info(
+                json.dumps(
+                    {
+                        "event": "backtest_finished",
+                        "request_id": request.state.request_id,
+                        "run_id": run_id,
+                        "status": terminal_status,
+                        "duration_ms": round(elapsed * 1000, 3),
+                        "error": error,
+                    }
+                )
+            )
 
     return application
 
